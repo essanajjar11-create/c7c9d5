@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://c7c9d5.local/schemas/pairing.schema.json",
+  "title": "c7c9d5 Pairing Schemas",
+  "description": "Schemas for QR pairing URI parameters and POST /api/v1/pair/claim request/response.",
+  "$defs": {
+    "QrPairingPayload": {
+      "type": "object",
+      "required": ["host", "port", "fp", "nonce", "hubId", "name"],
+      "properties": {
+        "host": { "type": "string", "minLength": 1 },
+        "port": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 8443 },
+        "fp": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "nonce": { "type": "string", "minLength": 8 },
+        "hubId": { "type": "string", "minLength": 1 },
+        "name": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "PairClaimRequest": {
+      "type": "object",
+      "required": ["nonce", "deviceId", "deviceName"],
+      "properties": {
+        "nonce": { "type": "string", "minLength": 8 },
+        "deviceId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "deviceName": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "additionalProperties": false
+    },
+    "PairClaimResponse": {
+      "type": "object",
+      "required": ["deviceToken", "hubId", "hubName", "isolatedRoot"],
+      "properties": {
+        "deviceToken": { "type": "string", "minLength": 16 },
+        "hubId": { "type": "string", "minLength": 1 },
+        "hubName": { "type": "string", "minLength": 1 },
+        "isolatedRoot": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,919 @@
+openapi: 3.1.0
+info:
+  title: c7c9d5 Sync & Quick Drop Protocol API
+  version: 1.0.0
+  description: |
+    Canonical transport-agnostic HTTPS/JSON + 4 MiB chunked binary protocol between the
+    c7c9d5 Android application and the c7c9d5 Windows PC Companion Sync Hub.
+
+    - **mDNS Service:** `_c7c9d5._tcp.` (default HTTPS port `8443`, USB ADB reverse port `8443`)
+    - **QR Pairing URI:** `c7c9d5://pair?host=<ip>&port=8443&fp=<sha256>&nonce=<nonce>&hubId=<id>&name=<name>`
+    - **Transport Security:** Self-signed TLS certificate pinned by lowercase hex SHA-256 DER fingerprint (`fp`)
+      plus per-device `Authorization: Bearer <deviceToken>` header on all authenticated endpoints.
+    - **Non-Destructive Guarantee:** No endpoint deletes or destructively moves user files.
+      Only internal `.tmp` staging files are removed on `/abort` or atomically renamed on verified `/commit`.
+servers:
+  - url: https://{host}:{port}
+    description: Local Wi-Fi LAN PC Companion Hub (discovered via mDNS `_c7c9d5._tcp.` or QR)
+    variables:
+      host:
+        default: 192.168.1.100
+      port:
+        default: "8443"
+  - url: https://127.0.0.1:{usbPort}
+    description: USB ADB Reverse Tunnel (`adb reverse tcp:8443 tcp:8443`)
+    variables:
+      usbPort:
+        default: "8443"
+security:
+  - BearerAuth: []
+tags:
+  - name: Health
+    description: Hub identity, protocol version, and V1/V2 capability discovery
+  - name: Pairing
+    description: Nonce-based QR pairing claim and per-device Bearer token issuance
+  - name: Sessions
+    description: Resumable 4 MiB chunked file upload with Adaptive Zstd and atomic commit
+  - name: Failover
+    description: Seamless mid-transfer Wi-Fi <-> USB ADB transport handoff signaling
+  - name: Drops
+    description: Bidirectional PC -> Phone Quick Drop queue, Range download, and delivery ack
+  - name: Audit
+    description: Transfer totals, Zstd wire savings, and failover telemetry summary
+
+paths:
+  /api/v1/health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Hub health, identity, and V1/V2 capability flags
+      security: []
+      responses:
+        "200":
+          description: Hub is healthy and reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+
+  /api/v1/pair/claim:
+    post:
+      tags: [Pairing]
+      operationId: claimPairing
+      summary: Claim a short-lived QR pairing nonce and receive a per-device Bearer token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PairClaimRequest"
+      responses:
+        "200":
+          description: Device paired successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PairClaimResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "410":
+          description: Pairing nonce expired or already consumed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/sessions/init:
+    post:
+      tags: [Sessions]
+      operationId: initSession
+      summary: Initialize or idempotently resume a chunked transfer session
+      description: |
+        Starts a new staged transfer session or returns the current `committedOffset` if an
+        active session with the same `sessionId` already exists for the authenticated device.
+        `relativePath` is strictly confined to the device's `isolatedRoot`; paths containing
+        `..` or absolute prefixes are rejected with HTTP 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInitRequest"
+      responses:
+        "200":
+          description: Session initialized or resumed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionInitResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/sessions/{sessionId}/status:
+    get:
+      tags: [Sessions]
+      operationId: getSessionStatus
+      summary: Query committed byte offset and status of an active transfer session
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      responses:
+        "200":
+          description: Current session state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionStatusResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/sessions/{sessionId}/chunks/{offset}:
+    put:
+      tags: [Sessions]
+      operationId: uploadChunk
+      summary: Upload a sequential binary chunk (up to 4 MiB uncompressed)
+      description: |
+        Streams a single chunk starting at uncompressed byte `offset`, which must equal the
+        server's current `committedOffset`. When `X-Chunk-Compression` is `ZSTD`, the body is
+        a Zstd frame decompressing to exactly `X-Chunk-Raw-Size` bytes.
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+        - name: offset
+          in: path
+          required: true
+          description: Uncompressed byte offset in the target file (must match `committedOffset`)
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: X-Chunk-Compression
+          in: header
+          required: true
+          description: Compression encoding of this chunk payload
+          schema:
+            $ref: "#/components/schemas/CompressionMode"
+        - name: X-Chunk-Raw-Size
+          in: header
+          required: true
+          description: Uncompressed size of this chunk in bytes (max 4194304 = 4 MiB)
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+            maximum: 4194304
+        - name: X-Transport
+          in: header
+          required: true
+          description: Active transport used to deliver this chunk
+          schema:
+            $ref: "#/components/schemas/TransportType"
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "200":
+          description: Chunk accepted and flushed to `.tmp` staging file
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChunkUploadResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Offset mismatch (client should resync from `committedOffset`)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "413":
+          description: Chunk exceeds 4 MiB uncompressed limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/sessions/{sessionId}/commit:
+    post:
+      tags: [Sessions]
+      operationId: commitSession
+      summary: Verify full uncompressed SHA-256, atomically promote `.tmp`, and restore OS timestamps
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionCommitRequest"
+      responses:
+        "200":
+          description: File verified, atomically committed, and timestamps restored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionCommitResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: Uncompressed SHA-256 verification failed or size mismatch
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/sessions/{sessionId}/abort:
+    post:
+      tags: [Sessions]
+      operationId: abortSession
+      summary: Abort an active session and clean up internal `.tmp` staging file only
+      description: |
+        Marks the session as `ABORTED` and removes only the internal `.tmp` staging file.
+        Never deletes or modifies any committed user file.
+      parameters:
+        - $ref: "#/components/parameters/SessionId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionAbortRequest"
+      responses:
+        "200":
+          description: Session aborted and staging `.tmp` cleaned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionAbortResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/failover/signal:
+    post:
+      tags: [Failover]
+      operationId: signalFailover
+      summary: Coordinate mid-transfer Wi-Fi <-> USB ADB transport failover
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FailoverSignalRequest"
+      responses:
+        "200":
+          description: Failover signal recorded and current committed offset returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FailoverSignalResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/v1/drops/pending:
+    get:
+      tags: [Drops]
+      operationId: listPendingDrops
+      summary: List queued PC -> Phone Quick Drop items for the authenticated device
+      responses:
+        "200":
+          description: Pending drop items for this device
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PendingDropsResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/v1/drops/{dropId}/download:
+    get:
+      tags: [Drops]
+      operationId: downloadDrop
+      summary: Download a queued Quick Drop file (Range-capable, optional Zstd)
+      parameters:
+        - $ref: "#/components/parameters/DropId"
+        - name: Range
+          in: header
+          required: false
+          description: Optional HTTP byte range (`bytes=<start>-<end>`) for resumable downloads
+          schema:
+            type: string
+            example: bytes=0-4194303
+        - name: Accept-Encoding
+          in: header
+          required: false
+          description: Optional `zstd` to request Zstd stream compression on compressible full-file downloads
+          schema:
+            type: string
+            example: zstd
+      responses:
+        "200":
+          description: Full drop file payload
+          headers:
+            X-Drop-Sha256:
+              description: Lowercase hex SHA-256 of the uncompressed file
+              required: true
+              schema:
+                type: string
+                pattern: "^[a-f0-9]{64}$"
+            X-Drop-Mtime-Ms:
+              description: Original file modification timestamp in Unix epoch milliseconds
+              required: true
+              schema:
+                type: integer
+                format: int64
+            X-Drop-Filename:
+              description: Sanitized basename of the dropped file (no path separators)
+              required: true
+              schema:
+                type: string
+            X-Drop-Mime:
+              description: MIME type of the dropped file
+              required: true
+              schema:
+                type: string
+            Accept-Ranges:
+              schema:
+                type: string
+                example: bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "206":
+          description: Partial byte range of the drop file
+          headers:
+            X-Drop-Sha256:
+              required: true
+              schema:
+                type: string
+                pattern: "^[a-f0-9]{64}$"
+            X-Drop-Mtime-Ms:
+              required: true
+              schema:
+                type: integer
+                format: int64
+            X-Drop-Filename:
+              required: true
+              schema:
+                type: string
+            X-Drop-Mime:
+              required: true
+              schema:
+                type: string
+            Content-Range:
+              required: true
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "416":
+          description: Requested byte range not satisfiable
+
+  /api/v1/drops/{dropId}/ack:
+    post:
+      tags: [Drops]
+      operationId: ackDrop
+      summary: Acknowledge verified delivery of a Quick Drop item on the Android device
+      parameters:
+        - $ref: "#/components/parameters/DropId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DropAckRequest"
+      responses:
+        "200":
+          description: Delivery acknowledged; PC Hub marks DELIVERED and optionally relocates copy to `_Sent/`
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DropAckResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          description: `verifiedSha256` does not match queued drop SHA-256
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /api/v1/audit/summary:
+    get:
+      tags: [Audit]
+      operationId: getAuditSummary
+      summary: Aggregate transfer totals, Zstd wire savings, and failover telemetry
+      responses:
+        "200":
+          description: Audit summary metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditSummaryResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: Per-device token issued by `POST /api/v1/pair/claim`
+
+  parameters:
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      description: Deterministic or UUID transfer session identifier
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    DropId:
+      name: dropId
+      in: path
+      required: true
+      description: Unique identifier of the queued drop item
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+
+  responses:
+    BadRequest:
+      description: Invalid request payload, header, or path confinement violation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    Unauthorized:
+      description: Missing, invalid, or revoked Bearer token / pairing nonce
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFound:
+      description: Resource not found or not owned by authenticated device
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+
+  schemas:
+    CompressionMode:
+      type: string
+      enum: [RAW, ZSTD]
+    TransportType:
+      type: string
+      enum: [WIFI, USB_ADB]
+    ConflictPolicy:
+      type: string
+      enum: [SKIP_IDENTICAL, AUTO_RENAME, KEEP_NEWER]
+    SessionStatus:
+      type: string
+      enum: [ACTIVE, COMMITTED, ABORTED]
+    DropStatus:
+      type: string
+      enum: [QUEUED, SENDING, DELIVERED]
+
+    ErrorResponse:
+      type: object
+      required: [error, message]
+      properties:
+        error:
+          type: string
+          example: OFFSET_MISMATCH
+        message:
+          type: string
+          example: Expected offset 4194304, received 0
+        details:
+          type: object
+          additionalProperties: true
+
+    Capabilities:
+      type: object
+      required: [v1, v2]
+      properties:
+        v1:
+          type: object
+          required:
+            - chunkedSync
+            - adaptiveZstd
+            - wifiUsbFailover
+            - quickDrop
+            - timestampRestore
+          properties:
+            chunkedSync:
+              type: boolean
+            adaptiveZstd:
+              type: boolean
+            wifiUsbFailover:
+              type: boolean
+            quickDrop:
+              type: boolean
+            timestampRestore:
+              type: boolean
+        v2:
+          type: object
+          required:
+            - hardlinkDualViews
+            - burstGrouping
+            - heicPreviews
+            - secondaryMirror
+            - bitRotVerifier
+            - webhooks
+            - versionArchiving
+            - aes256GcmVault
+            - offlineGeoTagging
+          properties:
+            hardlinkDualViews:
+              type: boolean
+            burstGrouping:
+              type: boolean
+            heicPreviews:
+              type: boolean
+            secondaryMirror:
+              type: boolean
+            bitRotVerifier:
+              type: boolean
+            webhooks:
+              type: boolean
+            versionArchiving:
+              type: boolean
+            aes256GcmVault:
+              type: boolean
+            offlineGeoTagging:
+              type: boolean
+
+    HealthResponse:
+      type: object
+      required: [hubId, hubName, version, capabilities]
+      properties:
+        hubId:
+          type: string
+        hubName:
+          type: string
+        version:
+          type: string
+          example: 1.0.0
+        protocolVersion:
+          type: string
+          example: "1.0"
+        status:
+          type: string
+          example: OK
+        capabilities:
+          $ref: "#/components/schemas/Capabilities"
+
+    PairClaimRequest:
+      type: object
+      required: [nonce, deviceId, deviceName]
+      properties:
+        nonce:
+          type: string
+          minLength: 8
+        deviceId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        deviceName:
+          type: string
+          minLength: 1
+          maxLength: 128
+
+    PairClaimResponse:
+      type: object
+      required: [deviceToken, hubId, hubName, isolatedRoot]
+      properties:
+        deviceToken:
+          type: string
+        hubId:
+          type: string
+        hubName:
+          type: string
+        isolatedRoot:
+          type: string
+          description: Sanitized per-device subfolder name within the Hub archive root
+
+    SessionInitRequest:
+      type: object
+      required:
+        - sessionId
+        - relativePath
+        - totalBytes
+        - compression
+        - expectedSha256
+        - captureEpochMs
+        - mtimeEpochMs
+        - conflictPolicy
+        - transport
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        relativePath:
+          type: string
+          description: Forward-slash relative path inside the device's isolated root (no `..`, no leading `/`)
+        totalBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        compression:
+          $ref: "#/components/schemas/CompressionMode"
+        expectedSha256:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        captureEpochMs:
+          type: integer
+          format: int64
+          minimum: 0
+        mtimeEpochMs:
+          type: integer
+          format: int64
+          minimum: 0
+        conflictPolicy:
+          $ref: "#/components/schemas/ConflictPolicy"
+        transport:
+          $ref: "#/components/schemas/TransportType"
+
+    SessionInitResponse:
+      type: object
+      required: [sessionId, committedOffset, status]
+      properties:
+        sessionId:
+          type: string
+        committedOffset:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          $ref: "#/components/schemas/SessionStatus"
+
+    SessionStatusResponse:
+      type: object
+      required: [sessionId, committedOffset, totalBytes, status, transport]
+      properties:
+        sessionId:
+          type: string
+        committedOffset:
+          type: integer
+          format: int64
+          minimum: 0
+        totalBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          $ref: "#/components/schemas/SessionStatus"
+        transport:
+          $ref: "#/components/schemas/TransportType"
+
+    ChunkUploadResponse:
+      type: object
+      required: [committedOffset]
+      properties:
+        sessionId:
+          type: string
+        committedOffset:
+          type: integer
+          format: int64
+          minimum: 0
+        rawBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        wireBytes:
+          type: integer
+          format: int64
+          minimum: 0
+
+    SessionCommitRequest:
+      type: object
+      required: [expectedSha256, captureEpochMs, mtimeEpochMs]
+      properties:
+        expectedSha256:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        captureEpochMs:
+          type: integer
+          format: int64
+          minimum: 0
+        mtimeEpochMs:
+          type: integer
+          format: int64
+          minimum: 0
+
+    SessionCommitResponse:
+      type: object
+      required: [verified, resolvedPath, rawBytes, wireBytes]
+      properties:
+        verified:
+          type: boolean
+        resolvedPath:
+          type: string
+        rawBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        wireBytes:
+          type: integer
+          format: int64
+          minimum: 0
+
+    SessionAbortRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+
+    SessionAbortResponse:
+      type: object
+      required: [sessionId, status, stagingCleaned]
+      properties:
+        sessionId:
+          type: string
+        status:
+          $ref: "#/components/schemas/SessionStatus"
+        stagingCleaned:
+          type: boolean
+
+    FailoverSignalRequest:
+      type: object
+      required: [sessionId, targetTransport, usbPort]
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        targetTransport:
+          $ref: "#/components/schemas/TransportType"
+        usbPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        reason:
+          type: string
+          enum: [USB_ATTACHED, USB_DETACHED, WIFI_DEGRADED, MANUAL]
+
+    FailoverSignalResponse:
+      type: object
+      required: [accepted, sessionId, targetTransport, usbPort, committedOffset]
+      properties:
+        accepted:
+          type: boolean
+        sessionId:
+          type: string
+        targetTransport:
+          $ref: "#/components/schemas/TransportType"
+        usbPort:
+          type: integer
+          minimum: 1
+          maximum: 65535
+        committedOffset:
+          type: integer
+          format: int64
+          minimum: 0
+
+    DropItem:
+      type: object
+      required:
+        - dropId
+        - filename
+        - mimeType
+        - sizeBytes
+        - sha256
+        - mtimeEpochMs
+        - status
+      properties:
+        dropId:
+          type: string
+        filename:
+          type: string
+        mimeType:
+          type: string
+        sizeBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        sha256:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+        mtimeEpochMs:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          $ref: "#/components/schemas/DropStatus"
+        createdAtEpochMs:
+          type: integer
+          format: int64
+          minimum: 0
+
+    PendingDropsResponse:
+      type: object
+      required: [drops]
+      properties:
+        drops:
+          type: array
+          items:
+            $ref: "#/components/schemas/DropItem"
+
+    DropAckRequest:
+      type: object
+      required: [status, savedPath, verifiedSha256]
+      properties:
+        status:
+          type: string
+          enum: [DELIVERED]
+        savedPath:
+          type: string
+        verifiedSha256:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+
+    DropAckResponse:
+      type: object
+      required: [dropId, status, acknowledged]
+      properties:
+        dropId:
+          type: string
+        status:
+          $ref: "#/components/schemas/DropStatus"
+        acknowledged:
+          type: boolean
+
+    AuditSummaryResponse:
+      type: object
+      required:
+        - totalTransfers
+        - totalFilesVerified
+        - totalRawBytes
+        - totalWireBytes
+        - zstdBytesSaved
+        - failoverCount
+      properties:
+        totalTransfers:
+          type: integer
+          format: int64
+          minimum: 0
+        totalFilesVerified:
+          type: integer
+          format: int64
+          minimum: 0
+        totalRawBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        totalWireBytes:
+          type: integer
+          format: int64
+          minimum: 0
+        zstdBytesSaved:
+          type: integer
+          format: int64
+          minimum: 0
+        failoverCount:
+          type: integer
+          format: int64
+          minimum: 0
+        dropsDelivered:
+          type: integer
+          format: int64
+          minimum: 0

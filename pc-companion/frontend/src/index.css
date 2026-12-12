@@ -1,0 +1,102 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-bg: #F6F8FA;
+  --color-surface: #FFFFFF;
+  --color-surface-low: #EEF2F6;
+  --color-surface-high: #E5EBF2;
+  --color-border: #D8E0EA;
+  --color-primary: #0F52BA;
+  --color-primary-soft: rgba(15, 82, 186, 0.1);
+  --color-secondary: #0E7490;
+  --color-secondary-soft: rgba(14, 116, 144, 0.1);
+  --color-accent: #059669;
+  --color-accent-soft: rgba(5, 150, 105, 0.12);
+  --color-text-main: #0F172A;
+  --color-text-muted: #475569;
+  --color-text-subtle: #64748B;
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
+  --shadow-hero: 0 4px 24px rgba(15, 82, 186, 0.08);
+}
+
+.dark {
+  --color-bg: #0D1117;
+  --color-surface: #161B22;
+  --color-surface-low: #1C232D;
+  --color-surface-high: #232C39;
+  --color-border: #2D3644;
+  --color-primary: #6CB4FF;
+  --color-primary-soft: rgba(108, 180, 255, 0.14);
+  --color-secondary: #38BDF8;
+  --color-secondary-soft: rgba(56, 189, 248, 0.14);
+  --color-accent: #34D399;
+  --color-accent-soft: rgba(52, 211, 153, 0.14);
+  --color-text-main: #F0F6FC;
+  --color-text-muted: #9BA7B4;
+  --color-text-subtle: #6E7C8C;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.25);
+  --shadow-hero: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+.telemetry-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frameless Wails window drag region helper */
+.wails-drag {
+  --wails-draggable: drag;
+  -webkit-app-region: drag;
+}
+
+.wails-nodrag {
+  --wails-draggable: no-drag;
+  -webkit-app-region: no-drag;
+}
+
+/* Custom sleek desktop scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-subtle);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.45);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+}

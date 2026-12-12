@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://c7c9d5.local/schemas/transfer-session.schema.json",
+  "title": "c7c9d5 Transfer Session Schemas",
+  "description": "Schemas for /api/v1/sessions/{init,status,chunks,commit,abort} payloads.",
+  "$defs": {
+    "CompressionMode": {
+      "type": "string",
+      "enum": ["RAW", "ZSTD"]
+    },
+    "TransportType": {
+      "type": "string",
+      "enum": ["WIFI", "USB_ADB"]
+    },
+    "ConflictPolicy": {
+      "type": "string",
+      "enum": ["SKIP_IDENTICAL", "AUTO_RENAME", "KEEP_NEWER"]
+    },
+    "SessionStatus": {
+      "type": "string",
+      "enum": ["ACTIVE", "COMMITTED", "ABORTED"]
+    },
+    "SessionInitRequest": {
+      "type": "object",
+      "required": [
+        "sessionId",
+        "relativePath",
+        "totalBytes",
+        "compression",
+        "expectedSha256",
+        "captureEpochMs",
+        "mtimeEpochMs",
+        "conflictPolicy",
+        "transport"
+      ],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "relativePath": { "type": "string", "minLength": 1 },
+        "totalBytes": { "type": "integer", "minimum": 0 },
+        "compression": { "$ref": "#/$defs/CompressionMode" },
+        "expectedSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "captureEpochMs": { "type": "integer", "minimum": 0 },
+        "mtimeEpochMs": { "type": "integer", "minimum": 0 },
+        "conflictPolicy": { "$ref": "#/$defs/ConflictPolicy" },
+        "transport": { "$ref": "#/$defs/TransportType" }
+      },
+      "additionalProperties": false
+    },
+    "SessionInitResponse": {
+      "type": "object",
+      "required": ["sessionId", "committedOffset", "status"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "committedOffset": { "type": "integer", "minimum": 0 },
+        "status": { "$ref": "#/$defs/SessionStatus" }
+      },
+      "additionalProperties": false
+    },
+    "SessionStatusResponse": {
+      "type": "object",
+      "required": ["sessionId", "committedOffset", "totalBytes", "status", "transport"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "committedOffset": { "type": "integer", "minimum": 0 },
+        "totalBytes": { "type": "integer", "minimum": 0 },
+        "status": { "$ref": "#/$defs/SessionStatus" },
+        "transport": { "$ref": "#/$defs/TransportType" }
+      },
+      "additionalProperties": false
+    },
+    "ChunkUploadResponse": {
+      "type": "object",
+      "required": ["committedOffset"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "committedOffset": { "type": "integer", "minimum": 0 },
+        "rawBytes": { "type": "integer", "minimum": 0 },
+        "wireBytes": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "SessionCommitRequest": {
+      "type": "object",
+      "required": ["expectedSha256", "captureEpochMs", "mtimeEpochMs"],
+      "properties": {
+        "expectedSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "captureEpochMs": { "type": "integer", "minimum": 0 },
+        "mtimeEpochMs": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "SessionCommitResponse": {
+      "type": "object",
+      "required": ["verified", "resolvedPath", "rawBytes", "wireBytes"],
+      "properties": {
+        "verified": { "type": "boolean" },
+        "resolvedPath": { "type": "string" },
+        "rawBytes": { "type": "integer", "minimum": 0 },
+        "wireBytes": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "SessionAbortRequest": {
+      "type": "object",
+      "properties": {
+        "reason": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "SessionAbortResponse": {
+      "type": "object",
+      "required": ["sessionId", "status", "stagingCleaned"],
+      "properties": {
+        "sessionId": { "type": "string" },
+        "status": { "$ref": "#/$defs/SessionStatus" },
+        "stagingCleaned": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

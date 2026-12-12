@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">c7c9d5</string>
+    <string name="app_tagline">Non-Destructive Photo &amp; File Sync</string>
+
+    <!-- Navigation -->
+    <string name="nav_dashboard">Dashboard</string>
+    <string name="nav_profiles">Profiles</string>
+    <string name="nav_pairing">Pairing</string>
+    <string name="nav_reports">Reports</string>
+
+    <!-- Dashboard -->
+    <string name="dashboard_title">c7c9d5 Hub</string>
+    <string name="dashboard_sync_now">Sync Now</string>
+    <string name="dashboard_pause">Pause</string>
+    <string name="dashboard_resume">Resume</string>
+    <string name="dashboard_cancel">Cancel</string>
+    <string name="dashboard_incoming_drops">Incoming Drops</string>
+    <string name="dashboard_open_file">Open</string>
+    <string name="dashboard_install_apk">Install APK</string>
+    <string name="dashboard_open_folder">Open Folder</string>
+    <string name="dashboard_guard_title">System Readiness Guard</string>
+    <string name="dashboard_grant_all_files">All Files Access</string>
+    <string name="dashboard_battery_exempt">Battery Exemption</string>
+    <string name="dashboard_oem_autostart">OEM Auto-Start</string>
+
+    <!-- Profiles & Dry Run -->
+    <string name="profiles_title">Sync Profiles</string>
+    <string name="profiles_new">New Profile</string>
+    <string name="profiles_dry_run">Dry Run</string>
+    <string name="profiles_run_sync">Sync</string>
+    <string name="profiles_save">Save Profile</string>
+    <string name="profiles_pick_folder">Pick Folder</string>
+
+    <!-- Pairing -->
+    <string name="pairing_title">Pairing &amp; Discovery</string>
+    <string name="pairing_scan_lan">Scan LAN</string>
+    <string name="pairing_stop_scan">Stop Scan</string>
+    <string name="pairing_qr_uri_label">Pairing QR URI (c7c9d5://pair?...)</string>
+    <string name="pairing_claim">Verify &amp; Pair Hub</string>
+    <string name="pairing_paired_hubs">Paired PC Hubs</string>
+
+    <!-- Reports & Settings -->
+    <string name="reports_title">Reports &amp; Settings</string>
+    <string name="reports_export_csv">Export CSV</string>
+    <string name="reports_export_json">Export JSON</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_sync_name">Active Sync Transfers</string>
+    <string name="notif_channel_sync_desc">Foreground progress for photo and file sync</string>
+    <string name="notif_channel_drop_name">Incoming Quick Drops</string>
+    <string name="notif_channel_drop_desc">Files pushed from your PC Companion Hub</string>
+</resources>

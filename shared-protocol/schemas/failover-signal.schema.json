@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://c7c9d5.local/schemas/failover-signal.schema.json",
+  "title": "c7c9d5 Failover Signal Schemas",
+  "description": "Schemas for POST /api/v1/failover/signal request and response.",
+  "$defs": {
+    "FailoverSignalRequest": {
+      "type": "object",
+      "required": ["sessionId", "targetTransport", "usbPort"],
+      "properties": {
+        "sessionId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetTransport": { "type": "string", "enum": ["WIFI", "USB_ADB"] },
+        "usbPort": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 8443 },
+        "reason": {
+          "type": "string",
+          "enum": ["USB_ATTACHED", "USB_DETACHED", "WIFI_DEGRADED", "MANUAL"]
+        }
+      },
+      "additionalProperties": false
+    },
+    "FailoverSignalResponse": {
+      "type": "object",
+      "required": ["accepted", "sessionId", "targetTransport", "usbPort", "committedOffset"],
+      "properties": {
+        "accepted": { "type": "boolean" },
+        "sessionId": { "type": "string" },
+        "targetTransport": { "type": "string", "enum": ["WIFI", "USB_ADB"] },
+        "usbPort": { "type": "integer", "minimum": 1, "maximum": 65535 },
+        "committedOffset": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

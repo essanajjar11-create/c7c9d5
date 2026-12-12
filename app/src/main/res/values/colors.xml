@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="c7_bg_light">#F6F8FA</color>
+    <color name="c7_surface_light">#FFFFFF</color>
+    <color name="c7_primary_light">#0F52BA</color>
+    <color name="c7_secondary_light">#0E7490</color>
+    <color name="c7_accent_light">#059669</color>
+
+    <color name="c7_bg_dark">#0D1117</color>
+    <color name="c7_surface_dark">#161B22</color>
+    <color name="c7_primary_dark">#6CB4FF</color>
+    <color name="c7_secondary_dark">#38BDF8</color>
+    <color name="c7_accent_dark">#34D399</color>
+
+    <color name="ic_launcher_bg">#0F52BA</color>
+</resources>

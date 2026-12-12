@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://c7c9d5.local/schemas/capabilities.schema.json",
+  "title": "c7c9d5 Hub Capabilities & Health",
+  "type": "object",
+  "required": ["hubId", "hubName", "version", "capabilities"],
+  "properties": {
+    "hubId": { "type": "string", "minLength": 1 },
+    "hubName": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "minLength": 1 },
+    "protocolVersion": { "type": "string", "default": "1.0" },
+    "status": { "type": "string", "default": "OK" },
+    "capabilities": { "$ref": "#/$defs/Capabilities" }
+  },
+  "$defs": {
+    "Capabilities": {
+      "type": "object",
+      "required": ["v1", "v2"],
+      "properties": {
+        "v1": {
+          "type": "object",
+          "required": [
+            "chunkedSync",
+            "adaptiveZstd",
+            "wifiUsbFailover",
+            "quickDrop",
+            "timestampRestore"
+          ],
+          "properties": {
+            "chunkedSync": { "type": "boolean" },
+            "adaptiveZstd": { "type": "boolean" },
+            "wifiUsbFailover": { "type": "boolean" },
+            "quickDrop": { "type": "boolean" },
+            "timestampRestore": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "v2": {
+          "type": "object",
+          "required": [
+            "hardlinkDualViews",
+            "burstGrouping",
+            "heicPreviews",
+            "secondaryMirror",
+            "bitRotVerifier",
+            "webhooks",
+            "versionArchiving",
+            "aes256GcmVault",
+            "offlineGeoTagging"
+          ],
+          "properties": {
+            "hardlinkDualViews": { "type": "boolean" },
+            "burstGrouping": { "type": "boolean" },
+            "heicPreviews": { "type": "boolean" },
+            "secondaryMirror": { "type": "boolean" },
+            "bitRotVerifier": { "type": "boolean" },
+            "webhooks": { "type": "boolean" },
+            "versionArchiving": { "type": "boolean" },
+            "aes256GcmVault": { "type": "boolean" },
+            "offlineGeoTagging": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://c7c9d5.local/schemas/drop-item.schema.json",
+  "title": "c7c9d5 Quick Drop Schemas",
+  "description": "Schemas for PC -> Phone Quick Drop pending list and delivery acknowledgement.",
+  "$defs": {
+    "DropStatus": {
+      "type": "string",
+      "enum": ["QUEUED", "SENDING", "DELIVERED"]
+    },
+    "DropItem": {
+      "type": "object",
+      "required": [
+        "dropId",
+        "filename",
+        "mimeType",
+        "sizeBytes",
+        "sha256",
+        "mtimeEpochMs",
+        "status"
+      ],
+      "properties": {
+        "dropId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "filename": { "type": "string", "minLength": 1 },
+        "mimeType": { "type": "string", "minLength": 1 },
+        "sizeBytes": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "mtimeEpochMs": { "type": "integer", "minimum": 0 },
+        "status": { "$ref": "#/$defs/DropStatus" },
+        "createdAtEpochMs": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "PendingDropsResponse": {
+      "type": "object",
+      "required": ["drops"],
+      "properties": {
+        "drops": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/DropItem" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "DropAckRequest": {
+      "type": "object",
+      "required": ["status", "savedPath", "verifiedSha256"],
+      "properties": {
+        "status": { "type": "string", "enum": ["DELIVERED"] },
+        "savedPath": { "type": "string", "minLength": 1 },
+        "verifiedSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      },
+      "additionalProperties": false
+    },
+    "DropAckResponse": {
+      "type": "object",
+      "required": ["dropId", "status", "acknowledged"],
+      "properties": {
+        "dropId": { "type": "string" },
+        "status": { "$ref": "#/$defs/DropStatus" },
+        "acknowledged": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

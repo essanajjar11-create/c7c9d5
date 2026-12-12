@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-path name="external_files" path="." />
+    <external-path name="c7c9d5_drops" path="Download/c7c9d5Drop/" />
+    <cache-path name="exported_reports" path="reports/" />
+    <files-path name="internal_reports" path="reports/" />
+</paths>

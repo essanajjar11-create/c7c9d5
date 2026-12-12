@@ -1,0 +1,544 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "c225ed96a4cdfcf19efa2c71c93c2e9f",
+    "entities": [
+      {
+        "tableName": "sync_profiles",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `sourceUrisCsv` TEXT NOT NULL, `destinationType` TEXT NOT NULL, `destinationId` TEXT NOT NULL, `destinationDisplayName` TEXT NOT NULL, `sortingTemplate` TEXT NOT NULL, `ignoreHiddenAndNomedia` INTEGER NOT NULL, `ignoreTrashed` INTEGER NOT NULL, `ignoreThumbnails` INTEGER NOT NULL, `minFileSizeBytes` INTEGER NOT NULL, `ignoreGlobsCsv` TEXT NOT NULL, `syncFromEpochMs` INTEGER, `wifiOnly` INTEGER NOT NULL, `allowedSsid` TEXT, `requireUnmetered` INTEGER NOT NULL, `requireCharging` INTEGER NOT NULL, `conflictPolicy` TEXT NOT NULL, `syncDirection` TEXT NOT NULL, `zstdLevel` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, `lastSyncedEpochMs` INTEGER, `createdEpochMs` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceUrisCsv",
+            "columnName": "sourceUrisCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationType",
+            "columnName": "destinationType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationId",
+            "columnName": "destinationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationDisplayName",
+            "columnName": "destinationDisplayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sortingTemplate",
+            "columnName": "sortingTemplate",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ignoreHiddenAndNomedia",
+            "columnName": "ignoreHiddenAndNomedia",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ignoreTrashed",
+            "columnName": "ignoreTrashed",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ignoreThumbnails",
+            "columnName": "ignoreThumbnails",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minFileSizeBytes",
+            "columnName": "minFileSizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "ignoreGlobsCsv",
+            "columnName": "ignoreGlobsCsv",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncFromEpochMs",
+            "columnName": "syncFromEpochMs",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "wifiOnly",
+            "columnName": "wifiOnly",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "allowedSsid",
+            "columnName": "allowedSsid",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "requireUnmetered",
+            "columnName": "requireUnmetered",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requireCharging",
+            "columnName": "requireCharging",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "conflictPolicy",
+            "columnName": "conflictPolicy",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncDirection",
+            "columnName": "syncDirection",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "zstdLevel",
+            "columnName": "zstdLevel",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "enabled",
+            "columnName": "enabled",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSyncedEpochMs",
+            "columnName": "lastSyncedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "createdEpochMs",
+            "columnName": "createdEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "paired_hubs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`hubId` TEXT NOT NULL, `displayName` TEXT NOT NULL, `lanHost` TEXT NOT NULL, `lanPort` INTEGER NOT NULL, `usbTunnelPort` INTEGER NOT NULL, `certSha256Fingerprint` TEXT NOT NULL, `isolatedRoot` TEXT NOT NULL, `tokenKeyAlias` TEXT NOT NULL, `capabilitiesJson` TEXT NOT NULL, `lastSeenEpochMs` INTEGER NOT NULL, `pairedEpochMs` INTEGER NOT NULL, PRIMARY KEY(`hubId`))",
+        "fields": [
+          {
+            "fieldPath": "hubId",
+            "columnName": "hubId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lanHost",
+            "columnName": "lanHost",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lanPort",
+            "columnName": "lanPort",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "usbTunnelPort",
+            "columnName": "usbTunnelPort",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "certSha256Fingerprint",
+            "columnName": "certSha256Fingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isolatedRoot",
+            "columnName": "isolatedRoot",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "tokenKeyAlias",
+            "columnName": "tokenKeyAlias",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "capabilitiesJson",
+            "columnName": "capabilitiesJson",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenEpochMs",
+            "columnName": "lastSeenEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "pairedEpochMs",
+            "columnName": "pairedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "hubId"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "synced_file_records",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `destinationId` TEXT NOT NULL, `fastFingerprint` TEXT NOT NULL, `relativePath` TEXT NOT NULL, `fileSizeBytes` INTEGER NOT NULL, `fullSha256` TEXT NOT NULL, `captureEpochMs` INTEGER NOT NULL, `destinationResolvedPath` TEXT NOT NULL, `verified` INTEGER NOT NULL, `syncedEpochMs` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationId",
+            "columnName": "destinationId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fastFingerprint",
+            "columnName": "fastFingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relativePath",
+            "columnName": "relativePath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fileSizeBytes",
+            "columnName": "fileSizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fullSha256",
+            "columnName": "fullSha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "captureEpochMs",
+            "columnName": "captureEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "destinationResolvedPath",
+            "columnName": "destinationResolvedPath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verified",
+            "columnName": "verified",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "syncedEpochMs",
+            "columnName": "syncedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_synced_file_records_destinationId_fastFingerprint",
+            "unique": true,
+            "columnNames": [
+              "destinationId",
+              "fastFingerprint"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_synced_file_records_destinationId_fastFingerprint` ON `${TABLE_NAME}` (`destinationId`, `fastFingerprint`)"
+          },
+          {
+            "name": "index_synced_file_records_destinationId",
+            "unique": false,
+            "columnNames": [
+              "destinationId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_synced_file_records_destinationId` ON `${TABLE_NAME}` (`destinationId`)"
+          },
+          {
+            "name": "index_synced_file_records_captureEpochMs",
+            "unique": false,
+            "columnNames": [
+              "captureEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_synced_file_records_captureEpochMs` ON `${TABLE_NAME}` (`captureEpochMs`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "transfer_logs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`sessionId` TEXT NOT NULL, `profileId` INTEGER, `direction` TEXT NOT NULL, `activeTransport` TEXT NOT NULL, `failoverCount` INTEGER NOT NULL, `filesTransferred` INTEGER NOT NULL, `rawBytes` INTEGER NOT NULL, `wireBytes` INTEGER NOT NULL, `startedEpochMs` INTEGER NOT NULL, `finishedEpochMs` INTEGER, `status` TEXT NOT NULL, `summaryNote` TEXT NOT NULL, PRIMARY KEY(`sessionId`))",
+        "fields": [
+          {
+            "fieldPath": "sessionId",
+            "columnName": "sessionId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "profileId",
+            "columnName": "profileId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "direction",
+            "columnName": "direction",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "activeTransport",
+            "columnName": "activeTransport",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "failoverCount",
+            "columnName": "failoverCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "filesTransferred",
+            "columnName": "filesTransferred",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rawBytes",
+            "columnName": "rawBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "wireBytes",
+            "columnName": "wireBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startedEpochMs",
+            "columnName": "startedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "finishedEpochMs",
+            "columnName": "finishedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "summaryNote",
+            "columnName": "summaryNote",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "sessionId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_transfer_logs_startedEpochMs",
+            "unique": false,
+            "columnNames": [
+              "startedEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_transfer_logs_startedEpochMs` ON `${TABLE_NAME}` (`startedEpochMs`)"
+          },
+          {
+            "name": "index_transfer_logs_profileId",
+            "unique": false,
+            "columnNames": [
+              "profileId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_transfer_logs_profileId` ON `${TABLE_NAME}` (`profileId`)"
+          }
+        ],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "incoming_drops",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`dropId` TEXT NOT NULL, `hubId` TEXT NOT NULL, `filename` TEXT NOT NULL, `savedLocalPath` TEXT NOT NULL, `mimeType` TEXT NOT NULL, `sizeBytes` INTEGER NOT NULL, `originalMtimeEpochMs` INTEGER NOT NULL, `verifiedSha256` TEXT NOT NULL, `deliveryStatus` TEXT NOT NULL, `isApk` INTEGER NOT NULL, `receivedEpochMs` INTEGER NOT NULL, PRIMARY KEY(`dropId`))",
+        "fields": [
+          {
+            "fieldPath": "dropId",
+            "columnName": "dropId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "hubId",
+            "columnName": "hubId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "filename",
+            "columnName": "filename",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "savedLocalPath",
+            "columnName": "savedLocalPath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mimeType",
+            "columnName": "mimeType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sizeBytes",
+            "columnName": "sizeBytes",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "originalMtimeEpochMs",
+            "columnName": "originalMtimeEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "verifiedSha256",
+            "columnName": "verifiedSha256",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deliveryStatus",
+            "columnName": "deliveryStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isApk",
+            "columnName": "isApk",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "receivedEpochMs",
+            "columnName": "receivedEpochMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "dropId"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_incoming_drops_receivedEpochMs",
+            "unique": false,
+            "columnNames": [
+              "receivedEpochMs"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_incoming_drops_receivedEpochMs` ON `${TABLE_NAME}` (`receivedEpochMs`)"
+          }
+        ],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c225ed96a4cdfcf19efa2c71c93c2e9f')"
+    ]
+  }
+}
